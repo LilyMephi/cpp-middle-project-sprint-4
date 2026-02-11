@@ -30,8 +30,11 @@ void MetricExtractor::RegisterMetric(std::unique_ptr<IMetric> metric) { metrics.
  * к переданной функции `func` и собирает результаты в вектор.
  */
 MetricResults MetricExtractor::Get(const function::Function &func) const {
-    // здесь ваш код
-    return {};
+    MetricResults res;
+    for(const auto& m : metrics){
+        res.push_back(m->Calculate(func));
+    }
+    return res;
 }
 
 }  // namespace analyzer::metric

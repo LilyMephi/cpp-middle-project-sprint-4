@@ -1,4 +1,7 @@
 
+# Настраиваем библиотеки metric_accumulator_impl и metric_impl
+add_subdirectory(metric_accumulator_impl)
+add_subdirectory(metric_impl)
 
 add_library(function
     function.cpp
@@ -13,17 +16,27 @@ add_library(metric
     metric_impl/code_lines_count.cpp
     metric_impl/cyclomatic_complexity.cpp
     metric_impl/parameters_count.cpp
+    metric_impl/naming_style.cpp
 )
 
+add_library(analyse analyse.cpp)
+
 target_link_libraries(metric
-    PUBLIC
+    PRIVATE
         function
+)
+
+target_link_libraries(analyse
+    PRIVATE
+        metric
 )
 
 add_library(metric_accumulator
     metric_accumulator.cpp
     metric_accumulator_impl/average_accumulator.cpp
     metric_accumulator_impl/sum_average_accumulator.cpp
+    metric_accumulator_impl/categorical_accumulator.cpp
+
 )
 
 target_link_libraries(metric_accumulator
@@ -47,6 +60,3 @@ target_include_directories(cmd_options
 )
 
 
-# Настраиваем библиотеки metric_accumulator_impl и metric_impl
-add_subdirectory(metric_accumulator_impl)
-add_subdirectory(metric_impl)

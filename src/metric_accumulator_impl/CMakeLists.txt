@@ -12,6 +12,8 @@ target_link_libraries(${target}
         GTest::Main
         metric_accumulator
         function
+        metric
+        analyse
         file
 )
 

@@ -28,6 +28,7 @@ namespace analyzer::function {
 
 std::vector<Function> FunctionExtractor::Get(const analyzer::file::File &file) {
     std::vector<Function> functions;
+    functions.reserve(32);
     size_t start = 0;
     const std::string marker = "(function_definition";
     const std::string &ast = file.ast;

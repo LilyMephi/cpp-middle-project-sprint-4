@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.30)
+cmake_minimum_required(VERSION 3.25)
 project(analyzer VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -24,6 +24,7 @@ target_link_libraries(${target}
         metric_accumulator
         metric
         cmd_options
+        analyse
         #range-v3::range-v3
 )
 

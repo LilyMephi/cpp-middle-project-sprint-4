@@ -32,8 +32,8 @@ struct Function {
 };
 
 struct FunctionExtractor {
-    std::vector<Function> Get(const analyzer::file::File &file);
-
+  std::vector<Function> Get(const analyzer::file::File &file);
+  FunctionExtractor() = default;
 private:
     struct Position {
         size_t line;
@@ -58,4 +58,14 @@ private:
     std::string GetClassNameFromSource(const ClassInfo &class_info, const std::vector<std::string> &lines);
 };
 
+struct CompFunc {
+public: 
+    bool operator()(Function& left, Function& right){
+        return left.filename < right.filename;
+    }
+
+    bool operator()(const Function& left, const Function& right) const {
+        return left.filename < right.filename;
+    }
+};
 }  // namespace analyzer::function
