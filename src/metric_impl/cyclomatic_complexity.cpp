@@ -24,7 +24,8 @@ MetricResult::ValueType CyclomaticComplexityMetric::CalculateImpl(const function
     // Это S-выражение, сгенерированное утилитой tree-sitter, например:
     // "(function_definition name: (identifier) ... (if_statement ...) (for_statement ...))"
     auto &function_ast = f.ast;
-    if (function_ast.empty()) return 1;
+    if (function_ast.empty())
+        return 1;
 
     // Список типов узлов AST, каждый из которых увеличивает цикломатическую сложность на 1.
     // Эти узлы соответствуют управляющим конструкциям языка Python:
@@ -46,14 +47,19 @@ MetricResult::ValueType CyclomaticComplexityMetric::CalculateImpl(const function
         "conditional_expression",  // для тернарного оператора
     };
 
-    int complexity = 1;
-    for (auto node_type : complexity_nodes) {
+    auto count_str = [&](const std::string_view &complexity_node) -> int {
         int pos = 0;
-        while ((pos = function_ast.find(node_type, pos)) != std::string::npos) {
-            complexity++;
-            pos += node_type.size();
+        int count = 0;
+        while ((pos = function_ast.find(complexity_node, pos)) != std::string::npos) {
+            count++;
+            pos += complexity_node.size();
         }
-    }
+        return count;
+    };
+
+    auto indices = std::views::iota(0) | std::views::take(complexity_nodes.size());
+    auto counts_range = indices | std::views::transform([&](auto idx) { return count_str(complexity_nodes[idx]); });
+    int complexity = std::ranges::fold_left(counts_range, 1, std::plus<>{});
 
     return complexity;
 }

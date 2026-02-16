@@ -31,8 +31,10 @@ target_link_libraries(${target}
 # BUILD_INTERFACE автоматически подключает include-пути всех библиотек, указанных в target_link_libraries для analyzer
 target_include_directories(${target}
     PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        ${CMAKE_CURRENT_SOURCE_DIR}/include 
+        ${CMAKE_CURRENT_SOURCE_DIR}/src 
 )
-
+add_test(NAME metric_accumulator_test COMMAND  metric_accumulator_test)
+add_test(NAME metric_test COMMAND  metric_test)
 include(CTest)
 enable_testing()

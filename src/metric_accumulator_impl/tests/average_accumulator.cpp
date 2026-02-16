@@ -1,7 +1,6 @@
 #include "metric_accumulator_impl/average_accumulator.hpp"
 #include <unistd.h>
 
-#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -36,27 +35,24 @@ namespace analyzer::metric_accumulator::metric_accumulator_impl::test {
 TEST(TestAverageAccumulator, CountParametersMetric) {
     using namespace analyzer::metric::metric_impl;
     analyzer::metric::MetricExtractor metric_extractor;
-    metric_extractor.RegisterMetric(std::make_unique<CyclomaticComplexityMetric>());
-    metric_extractor.RegisterMetric(std::make_unique<CodeLinesCountMetric>());
-    metric_extractor.RegisterMetric(std::make_unique<NamingStyleMetric>());
     metric_extractor.RegisterMetric(std::make_unique<CountParametersMetric>());
-
-    auto analysis = analyzer::AnalyseFunctions(
-        {"../src/metric_impl/tests/files/if.py", "../src/metric_accumulator_impl/files/exceptions.py",
-         "../src/metric_accumulator_impl/files/"
-         "many_parameters.py",
-         "../src/metric_accumulator_impl/files/many_lines.py", "../src/metric_accumulator_impl/files/loops.py"},
-        metric_extractor);
+    const std::vector<std::string> files = {
+        "../src/metric_impl/tests/files/if.py", "../src/metric_accumulator_impl/files/exceptions.py",
+        "../src/metric_accumulator_impl/files/"
+        "many_parameters.py",
+        "../src/metric_accumulator_impl/files/many_lines.py", "../src/metric_accumulator_impl/files/loops.py"};
+    auto analysis = analyzer::AnalyseFunctions(files, metric_extractor);
 
     analyzer::metric_accumulator::MetricsAccumulator accumulator;
     using namespace analyzer::metric_accumulator::metric_accumulator_impl;
-    ;
-    accumulator.RegisterAccumulator(CountParametersMetric::kName, std::make_unique<AverageAccumulator>());
 
-    auto accumulated_analysis = [](const auto &accumulator) {
+    accumulator.RegisterAccumulator(CountParametersMetric::kName, std::make_unique<AverageAccumulator>());
+    int i = 0;
+    std::vector<float> res = {1.0, 0.0, 5.0, 0.0, 1.0, 1.4};
+    auto accumulated_analysis = [&](const auto &accumulator) {
         auto &cc_acc_metric =
             accumulator.template GetFinalizedAccumulator<AverageAccumulator>(CountParametersMetric::kName);
-        EXPECT_NEAR(cc_acc_metric.Get(), 1.4, 0.01);
+        EXPECT_NEAR(cc_acc_metric.Get(), res[i++], 0.01);
     };
 
     auto analysis_by_files = analyzer::SplitByFiles(analysis);
@@ -83,9 +79,6 @@ TEST(TestAverageAccumulator, CyclomaticComplexityMetric) {
     using namespace analyzer::metric::metric_impl;
     analyzer::metric::MetricExtractor metric_extractor;
     metric_extractor.RegisterMetric(std::make_unique<CyclomaticComplexityMetric>());
-    metric_extractor.RegisterMetric(std::make_unique<CodeLinesCountMetric>());
-    metric_extractor.RegisterMetric(std::make_unique<NamingStyleMetric>());
-    metric_extractor.RegisterMetric(std::make_unique<CountParametersMetric>());
 
     auto analysis = analyzer::AnalyseFunctions(
         {"../src/metric_impl/tests/files/if.py", "../src/metric_accumulator_impl/files/exceptions.py",
@@ -97,11 +90,12 @@ TEST(TestAverageAccumulator, CyclomaticComplexityMetric) {
     analyzer::metric_accumulator::MetricsAccumulator accumulator;
     using namespace analyzer::metric_accumulator::metric_accumulator_impl;
     accumulator.RegisterAccumulator(CyclomaticComplexityMetric::kName, std::make_unique<AverageAccumulator>());
-
-    auto accumulated_analysis = [](const auto &accumulator) {
+    std::vector<float> res = {2.0, 4.0, 2.0, 2.0, 4.0, 2.8};
+            int i =0;
+    auto accumulated_analysis = [&](const auto &accumulator) {
         auto &cc_acc_metric =
             accumulator.template GetFinalizedAccumulator<AverageAccumulator>(CyclomaticComplexityMetric::kName);
-        EXPECT_NEAR(cc_acc_metric.Get(), 2.8, 0.01);
+        EXPECT_NEAR(cc_acc_metric.Get(), res[i++], 0.01);
     };
 
     auto analysis_by_files = analyzer::SplitByFiles(analysis);

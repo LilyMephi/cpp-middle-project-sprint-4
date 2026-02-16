@@ -25,7 +25,7 @@ void AverageAccumulator::Accumulate(const metric::MetricResult &metric_result) {
 }
 
 void AverageAccumulator::Finalize() {
-    if (sum == 0) {is_finalized = true; return;}
+    if (count == 0) {is_finalized = true; return;}
     average = static_cast<double>(sum) / count;
     is_finalized = true;
 }

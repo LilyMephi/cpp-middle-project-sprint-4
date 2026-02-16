@@ -4,7 +4,6 @@
 #include "file.hpp"
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -38,10 +37,7 @@ namespace analyzer::metric_accumulator::metric_accumulator_impl::test {
 TEST(TestCategoricalAccumulator, NamingStyleMetric) {
     using namespace analyzer::metric::metric_impl;
     analyzer::metric::MetricExtractor metric_extractor;
-    metric_extractor.RegisterMetric(std::make_unique<CyclomaticComplexityMetric>());
-    metric_extractor.RegisterMetric(std::make_unique<CodeLinesCountMetric>());
     metric_extractor.RegisterMetric(std::make_unique<NamingStyleMetric>());
-    metric_extractor.RegisterMetric(std::make_unique<CountParametersMetric>());
 
     auto analysis = analyzer::AnalyseFunctions(
         {"../src/metric_impl/tests/files/if.py", "../src/metric_accumulator_impl/files/exceptions.py",
@@ -54,13 +50,17 @@ TEST(TestCategoricalAccumulator, NamingStyleMetric) {
     using namespace analyzer::metric_accumulator::metric_accumulator_impl;
     ;
     accumulator.RegisterAccumulator(NamingStyleMetric::kName, std::make_unique<CategoricalAccumulator>());
-
-    auto accumulated_analysis = [](const auto &accumulator) {
+    std::vector<std::string> metric_res = {"Camel Case", "Unknown",     "Snake Case", "Lower Case",
+                                           "Pascal Case", "Pascal Case", "Lower Case",  "Snake Case",
+                                           "Unknown", "Camel Case"};
+    int i = 0;
+    auto accumulated_analysis = [&](const auto &accumulator) {
         auto &cc_acc_metric =
             accumulator.template GetFinalizedAccumulator<CategoricalAccumulator>(NamingStyleMetric::kName);
-        std::ranges::for_each(cc_acc_metric.Get(), [](const auto &elem) {
-            EXPECT_TRUE(elem.first == "Unknown" || elem.first == "Camel Case" || elem.first == "Snake Case" ||
-                        elem.first == "Lower Case" || elem.first == "Pascal Case");
+
+        std::ranges::for_each(cc_acc_metric.Get(), [&](const auto &elem) {
+            std::cout << i << std::endl;
+            EXPECT_EQ(elem.first, metric_res[i++]);
         });
     };
 

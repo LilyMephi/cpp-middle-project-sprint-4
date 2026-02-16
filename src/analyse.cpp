@@ -32,21 +32,16 @@ namespace rs = std::ranges;
 std::vector<std::pair<const function::Function, metric::MetricResults>>
 AnalyseFunctions(const std::vector<std::string> &files, const analyzer::metric::MetricExtractor &metric_extractor) {
 
-    std::flat_set<function::Function, function::CompFunc> functions;
     function::FunctionExtractor f;
+    using pair_func_metric = std::pair<const function::Function, metric::MetricResults>;
 
-    for (const auto &file_name : files) {
+    auto all_pairs = std::vector<pair_func_metric>{};
+    std::ranges::for_each(files, [&](const auto &file_name) {
         file::File file(file_name);
-        const auto &funcs = f.Get(file);
-        functions.insert(funcs.begin(), funcs.end());
-    }
-
-    std::vector<std::pair<const function::Function, metric::MetricResults>> res;
-    res.reserve(functions.size());
-    std::ranges::transform(functions, std::back_inserter(res), [&](const function::Function &func) {
-        return std::make_pair(func, metric_extractor.Get(func));
+        std::ranges::for_each(f.Get(file), [&](const auto &func) { all_pairs.emplace_back(func, metric_extractor.Get(func)); });
     });
-    return res;
+
+    return all_pairs;
 }
 
 }  // namespace analyzer

@@ -67,7 +67,7 @@ namespace rs = std::ranges;
  */
 decltype(auto) SplitByClasses(const auto &analysis)   {
     return analysis | std::views::filter([](const auto pair){ return pair.first.class_name.has_value();})
-    | std::ranges::views::chunk_by([](const auto& l, const auto& r){ return l.first.filename == r.first.filename;});
+    | std::ranges::views::chunk_by([](const auto& l, const auto& r){ return l.first.class_name == r.first.class_name;});
 }
 
 /**
@@ -80,7 +80,7 @@ decltype(auto) SplitByClasses(const auto &analysis)   {
  */
 auto SplitByFiles(const auto &analysis) {
     return analysis | std::ranges::views::chunk_by([](const auto& a, const auto& b) {
-        return a.first.class_name == b.first.class_name;  // Одинаковый класс
+        return a.first.filename == b.first.filename;  // Одинаковый класс
     });
 }
 
