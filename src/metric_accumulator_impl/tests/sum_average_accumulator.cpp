@@ -33,95 +33,95 @@
 
 namespace analyzer::metric_accumulator::metric_accumulator_impl::test {
 
-TEST(TestSumAverageAccumulator, CodeLinesCountMetric) {
-    using namespace analyzer::metric::metric_impl;
-    analyzer::metric::MetricExtractor metric_extractor;
-    metric_extractor.RegisterMetric(std::make_unique<CodeLinesCountMetric>());
+// Fixture для параметризованных тестов
+class SumAverageAccumulatorTest : public ::testing::TestWithParam<std::string> {
+protected:
+    void SetUp() override {
+        metric_extractor_ = std::make_unique<analyzer::metric::MetricExtractor>();
+        accumulator_ = std::make_unique<analyzer::metric_accumulator::MetricsAccumulator>();
+        
+        using namespace analyzer::metric_accumulator::metric_accumulator_impl;
+        metric_name_ = GetParam();
+        accumulator_->RegisterAccumulator(metric_name_, 
+            std::make_unique<SumAverageAccumulator>());
+    }
 
-    auto analysis = analyzer::AnalyseFunctions(
-        {"../src/metric_impl/tests/files/if.py", "../src/metric_accumulator_impl/files/exceptions.py",
-         "../src/metric_accumulator_impl/files/"
-         "many_parameters.py",
-         "../src/metric_accumulator_impl/files/many_lines.py", "../src/metric_accumulator_impl/files/loops.py"},
-        metric_extractor);
-
-    analyzer::metric_accumulator::MetricsAccumulator accumulator;
-    using namespace analyzer::metric_accumulator::metric_accumulator_impl;
-    ;
-    accumulator.RegisterAccumulator(CodeLinesCountMetric::kName, std::make_unique<SumAverageAccumulator>());
-    std::vector<int> res_sum = {3, 7, 1, 11, 6, 28};
-    std::vector<float> res_average = {3.0, 7.0, 1.0, 11.0, 6.0, 5.6};
-    int i = 0, y = 0 ;
-    auto accumulated_analysis = [&](const auto &accumulator) {
-        auto &cc_acc_metric =
-            accumulator.template GetFinalizedAccumulator<SumAverageAccumulator>(CodeLinesCountMetric::kName);
-        EXPECT_EQ(cc_acc_metric.Get().sum, res_sum[i++]);
-        EXPECT_NEAR(cc_acc_metric.Get().average, res_average[y++], 0.01);
+    std::unique_ptr<analyzer::metric::MetricExtractor> metric_extractor_;
+    std::unique_ptr<analyzer::metric_accumulator::MetricsAccumulator> accumulator_;
+    std::string metric_name_;
+    
+    const std::vector<std::string> test_files_ = {
+        "../src/metric_impl/tests/files/if.py", 
+        "../src/metric_accumulator_impl/files/exceptions.py",
+        "../src/metric_accumulator_impl/files/many_parameters.py",
+        "../src/metric_accumulator_impl/files/many_lines.py", 
+        "../src/metric_accumulator_impl/files/loops.py"
     };
+    
+    std::pair<std::vector<int>, std::vector<float>> GetExpectedResults(const std::string& metric_name) {
+        if (metric_name == analyzer::metric::metric_impl::CodeLinesCountMetric::kName) {
+            return {{3, 7, 1, 11, 6, 28}, {3.0f, 7.0f, 1.0f, 11.0f, 6.0f, 5.6f}};
+        } else {
+            return {{1, 0, 5, 0, 1, 7}, {1.0f, 0.0f, 5.0f, 0.0f, 1.0f, 1.4f}};
+        }
+    }
+};
 
+// Тестовый случай для одного набора анализа
+TEST_P(SumAverageAccumulatorTest, SumAndAverageAnalysis) {
+    using namespace analyzer::metric::metric_impl;
+    
+    // Регистрируем нужную метрику в зависимости от параметра
+    if (metric_name_ == CodeLinesCountMetric::kName) {
+        metric_extractor_->RegisterMetric(std::make_unique<CodeLinesCountMetric>());
+    } else {
+        metric_extractor_->RegisterMetric(std::make_unique<CountParametersMetric>());
+    }
+    
+    auto analysis = analyzer::AnalyseFunctions(test_files_, *metric_extractor_);
+    auto [expected_sum, expected_average] = GetExpectedResults(metric_name_);
+    int sum_index = 0, avg_index = 0;
+    
+    auto check_accumulator = [&](const auto& acc) {
+        auto& sum_avg_acc = acc.template GetFinalizedAccumulator<SumAverageAccumulator>(metric_name_);
+        EXPECT_EQ(sum_avg_acc.Get().sum, expected_sum[sum_index++]);
+        EXPECT_NEAR(sum_avg_acc.Get().average, expected_average[avg_index++], 0.01f);
+    };
+    
+    // Тестируем по файлам
     auto analysis_by_files = analyzer::SplitByFiles(analysis);
-
-    std::ranges::for_each(analysis_by_files, [&accumulator, &accumulated_analysis](const auto &analy) {
-        analyzer::AccumulateFunctionAnalysis(analy, accumulator);
-        accumulated_analysis(accumulator);
-        accumulator.ResetAccumulators();
+    std::ranges::for_each(analysis_by_files, [&](const auto& analy) {
+        analyzer::AccumulateFunctionAnalysis(analy, *accumulator_);
+        check_accumulator(*accumulator_);
+        accumulator_->ResetAccumulators();
     });
-
+    
+    // Тестируем по классам  
     auto analysis_by_classes = analyzer::SplitByClasses(analysis);
-
-    std::ranges::for_each(analysis_by_classes, [&accumulator, &accumulated_analysis](const auto &analy) {
-        analyzer::AccumulateFunctionAnalysis(analy, accumulator);
-        accumulated_analysis(accumulator);
-        accumulator.ResetAccumulators();
+    std::ranges::for_each(analysis_by_classes, [&](const auto& analy) {
+        analyzer::AccumulateFunctionAnalysis(analy, *accumulator_);
+        check_accumulator(*accumulator_);
+        accumulator_->ResetAccumulators();
     });
-
-    analyzer::AccumulateFunctionAnalysis(analysis, accumulator);
-    accumulated_analysis(accumulator);
+    
+    // Тестируем весь анализ целиком
+    accumulator_->ResetAccumulators();
+    analyzer::AccumulateFunctionAnalysis(analysis, *accumulator_);
+    check_accumulator(*accumulator_);
 }
 
-TEST(TestSumAverageAccumulator, CountParametersMetric) {
-    using namespace analyzer::metric::metric_impl;
-    analyzer::metric::MetricExtractor metric_extractor;
-    metric_extractor.RegisterMetric(std::make_unique<CountParametersMetric>());
-
-    auto analysis = analyzer::AnalyseFunctions(
-        {"../src/metric_impl/tests/files/if.py", "../src/metric_accumulator_impl/files/exceptions.py",
-         "../src/metric_accumulator_impl/files/"
-         "many_parameters.py",
-         "../src/metric_accumulator_impl/files/many_lines.py", "../src/metric_accumulator_impl/files/loops.py"},
-        metric_extractor);
-
-    analyzer::metric_accumulator::MetricsAccumulator accumulator;
-    using namespace analyzer::metric_accumulator::metric_accumulator_impl;
-    accumulator.RegisterAccumulator(CountParametersMetric::kName, std::make_unique<SumAverageAccumulator>());
-    std::vector<int> res_sum = {1, 0, 5, 0, 1, 7};
-    std::vector<float> res_average = {1.0, 0.0, 5.0, 0.0, 1.0, 1.4};
-    int i = 0, y = 0 ;
-    auto accumulated_analysis = [&](const auto &accumulator) {
-        auto &cc_acc_metric =
-            accumulator.template GetFinalizedAccumulator<SumAverageAccumulator>(CountParametersMetric::kName);
-        EXPECT_EQ(cc_acc_metric.Get().sum, res_sum[i++]);
-        EXPECT_NEAR(cc_acc_metric.Get().average, res_average[y++], 0.01);
-    };
-
-    auto analysis_by_files = analyzer::SplitByFiles(analysis);
-
-    std::ranges::for_each(analysis_by_files, [&accumulator, &accumulated_analysis](const auto &analy) {
-        analyzer::AccumulateFunctionAnalysis(analy, accumulator);
-        accumulated_analysis(accumulator);
-        accumulator.ResetAccumulators();
-    });
-
-    auto analysis_by_classes = analyzer::SplitByClasses(analysis);
-
-    std::ranges::for_each(analysis_by_classes, [&accumulator, &accumulated_analysis](const auto &analy) {
-        analyzer::AccumulateFunctionAnalysis(analy, accumulator);
-        accumulated_analysis(accumulator);
-        accumulator.ResetAccumulators();
-    });
-
-    analyzer::AccumulateFunctionAnalysis(analysis, accumulator);
-    accumulated_analysis(accumulator);
-}
+// Инстанциация тестовой группы с параметрами
+INSTANTIATE_TEST_SUITE_P(
+    SumAverageAccumulatorMetrics,
+    SumAverageAccumulatorTest,
+    ::testing::Values(
+        analyzer::metric::metric_impl::CodeLinesCountMetric::kName,
+        analyzer::metric::metric_impl::CountParametersMetric::kName
+    ),
+    [](const testing::TestParamInfo<std::string>& info) {
+        return info.param == analyzer::metric::metric_impl::CodeLinesCountMetric::kName 
+            ? "CodeLinesCount" : "CountParameters";
+    }
+);
 
 }  // namespace analyzer::metric_accumulator::metric_accumulator_impl::test
