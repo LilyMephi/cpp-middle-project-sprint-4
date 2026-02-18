@@ -18,11 +18,14 @@
 
 namespace analyzer::metric::metric_impl {
 std::string CyclomaticComplexityMetric::Name() const { return kName; }
+
 MetricResult::ValueType CyclomaticComplexityMetric::CalculateImpl(const function::Function &f) const {
     // Получаем строковое представление AST (абстрактного синтаксического дерева) функции.
     // Это S-выражение, сгенерированное утилитой tree-sitter, например:
     // "(function_definition name: (identifier) ... (if_statement ...) (for_statement ...))"
     auto &function_ast = f.ast;
+    if (function_ast.empty())
+        return 1;
 
     // Список типов узлов AST, каждый из которых увеличивает цикломатическую сложность на 1.
     // Эти узлы соответствуют управляющим конструкциям языка Python:
@@ -44,26 +47,20 @@ MetricResult::ValueType CyclomaticComplexityMetric::CalculateImpl(const function
         "conditional_expression",  // для тернарного оператора
     };
 
-    // === ВАШ КОД ДОЛЖЕН БЫТЬ ЗДЕСЬ ===
-    //
-    // Цель: подсчитать, сколько раз в строке `function_ast` встречаются
-    // любые из узлов из `complexity_nodes`.
-    //
-    // Важно:
-    // - Имена узлов уникальны и не являются подстроками других имён, поэтому
-    //   поиск подстроки (например, `"if_statement"`) безопасен.
-    // - Каждое вхождение узла = +1 к сложности.
-    // - В конце к общей сумме нужно прибавить 1 (базовая сложность функции без ветвлений).
-    //
-    // Пример:
-    // Если AST содержит "(if_statement ...) (for_statement ...) (if_statement ...)",
-    // то найдено 3 узла → сложность = 3 + 1 = 4.
-    //
-    // Подсказка:
-    // Можно пройтись по каждому `node_type` из `complexity_nodes` и подсчитать,
-    // сколько раз он встречается в `function_ast`, используя `std::string::find`
-    // в цикле (это допустимо, так как вы работаете со строковым представлением AST,
-    // а не с исходным кодом напрямую).
+    auto count_str = [&](const std::string_view &complexity_node) -> int {
+        int pos = 0;
+        int count = 0;
+        while ((pos = function_ast.find(complexity_node, pos)) != std::string::npos) {
+            count++;
+            pos += complexity_node.size();
+        }
+        return count;
+    };
 
+    auto indices = std::views::iota(0) | std::views::take(complexity_nodes.size());
+    auto counts_range = indices | std::views::transform([&](auto idx) { return count_str(complexity_nodes[idx]); });
+    int complexity = std::ranges::fold_left(counts_range, 1, std::plus<>{});
+
+    return complexity;
 }
 }  // namespace analyzer::metric::metric_impl

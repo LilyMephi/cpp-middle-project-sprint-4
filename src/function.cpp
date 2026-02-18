@@ -20,6 +20,7 @@
 #include "file.hpp"
 #include "utils.hpp"
 
+#define default_size 32
 namespace fs = std::filesystem;
 namespace rv = std::ranges::views;
 namespace rs = std::ranges;
@@ -28,6 +29,7 @@ namespace analyzer::function {
 
 std::vector<Function> FunctionExtractor::Get(const analyzer::file::File &file) {
     std::vector<Function> functions;
+    functions.reserve(default_size);
     size_t start = 0;
     const std::string marker = "(function_definition";
     const std::string &ast = file.ast;

@@ -1,3 +1,8 @@
+#pragma once
+
+#ifndef ANALYSE_HPP
+#define ANALYSE_HPP
+
 #include <unistd.h>
 
 #include <algorithm>
@@ -14,8 +19,10 @@
 #include <ranges>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
+#include <flat_set>
 
 #include "file.hpp"
 #include "function.hpp"
@@ -38,11 +45,8 @@ namespace rs = std::ranges;
  * 5. Для каждой функции вычисляет набор метрик через переданный `metric_extractor`.
  * 6. Возвращает вектор пар: (функция, результаты её метрик).
  */
-auto AnalyseFunctions(const std::vector<std::string> &files,
-                      const analyzer::metric::MetricExtractor &metric_extractor) {
-    // здесь ваш код
-}
-
+ std::vector<std::pair<function::Function, std::vector<analyzer::metric::MetricResult>>> AnalyseFunctions(const std::vector<std::string> &files,
+                      const analyzer::metric::MetricExtractor &metric_extractor);
 /**
  * 
  * @brief Группирует результаты анализа по классам.
@@ -61,8 +65,9 @@ auto AnalyseFunctions(const std::vector<std::string> &files,
  *  Чтобы убедиться, что фильтрация работает, проверьте, что свободные функции (без class_name)
  * действительно исчезают из результата.
  */
-auto SplitByClasses(const auto &analysis) {
-    // здесь ваш код
+decltype(auto) SplitByClasses(const auto &analysis)   {
+    return analysis | std::views::filter([](const auto pair){ return pair.first.class_name.has_value();})
+    | std::ranges::views::chunk_by([](const auto& l, const auto& r){ return l.first.class_name == r.first.class_name;});
 }
 
 /**
@@ -74,7 +79,9 @@ auto SplitByClasses(const auto &analysis) {
  * - Использует `chunk_by`, поэтому **порядок функций в `analysis` должен быть по файлам**.
  */
 auto SplitByFiles(const auto &analysis) {
-    // здесь ваш код
+    return analysis | std::ranges::views::chunk_by([](const auto& a, const auto& b) {
+        return a.first.filename == b.first.filename;  // Одинаковый класс
+    });
 }
 
 /**
@@ -87,7 +94,9 @@ auto SplitByFiles(const auto &analysis) {
  */
 void AccumulateFunctionAnalysis(const auto &analysis,
                                 const analyzer::metric_accumulator::MetricsAccumulator &accumulator) {
-    // здесь ваш код
+    std::for_each(analysis.begin(), analysis.end(), [&](const auto& elem){ accumulator.AccumulateNextFunctionResults(elem.second);});
 }
 
 }  // namespace analyzer
+
+#endif
